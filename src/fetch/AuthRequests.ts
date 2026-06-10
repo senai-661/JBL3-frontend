@@ -21,12 +21,12 @@ class AuthRequests {
 
     async login(credentials: LoginCredentials): Promise<boolean> {
         try {
-            const respostaAPI = await fetch(`${this.serverURL}${this.endpointAuth}/login`, {
+            const respostaAPI = await fetch('http://localhost:3333/api/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify(credentials)
+                body: JSON.stringify({ email: credentials.email, senha: credentials.senha })
             });
 
             if (respostaAPI.ok) {
@@ -42,6 +42,35 @@ class AuthRequests {
         } catch (error) {
             console.error(`Erro ao fazer login. ${error}`);
             return false;
+        }
+    }
+
+    async register(user: { nome: string; email: string; senha: string }): Promise<{ success: boolean; message?: string }> {
+        try {
+            const respostaAPI = await fetch(`${this.serverURL}${this.endpointAuth}/register`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(user)
+            });
+
+            if (respostaAPI.ok) {
+                return { success: true };
+            } else {
+                let message = '';
+                try {
+                    const json = await respostaAPI.json();
+                    message = json.message || JSON.stringify(json);
+                } catch (e) {
+                    message = await respostaAPI.text();
+                }
+                console.error('Erro registro:', message);
+                return { success: false, message };
+            }
+        } catch (error) {
+            console.error(`Erro ao registrar usuário. ${error}`);
+            return { success: false, message: String(error) };
         }
     }
 

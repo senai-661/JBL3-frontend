@@ -1,71 +1,75 @@
-import { type JSX } from "react";
-import { Menubar } from 'primereact/menubar';
-import type { MenuItem } from 'primereact/menuitem';
-import { Avatar } from 'primereact/avatar';
-
-interface CustomMenuItem extends MenuItem {
-    badge?: number;
-    shortcut?: string;
-    items?: CustomMenuItem[] | undefined;
-}
+import { type JSX, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import AuthRequests from '../../fetch/AuthRequests.js';
 
 function Navegacao(): JSX.Element {
-    const items: CustomMenuItem[] = [
-        {
-            label: 'Inicio',
-            icon: 'pi pi-home',
-            className: 'm-5 text-white text-lg',
-            url: "/"
-        },
-        {
-            label: 'Medicamentos',
-            icon: 'pi pi-star',
-            className: 'm-5 text-white text-lg',
-            url: "#"
-        },
-        {
-            label: 'Produtos',
-            icon: 'pi pi-star',
-            className: 'm-5 text-white text-lg',
-            url: "#"
-        },
-        {
-            label: 'Contato',
-            icon: 'pi pi-star',
-            className: 'm-5 text-white text-lg',
-            url: "#"   
-        }
-    ];
+    const navigate = useNavigate();
 
-    const start = (
-        <div className="flex align-items-center gap-2">
-            <Avatar
-                image="https://primefaces.org/cdn/primereact/images/avatar/amyelsner.png"
-                shape="circle"
-                className="mr-2 !w-[25%] !h-[25%]"
-            />
-            <p className="text-white content-center pr-[0.5rem]">Farmácia Popular</p>
-        </div>
-    );
+    const handleLogout = () => {
+        AuthRequests.logout();
+        navigate('/');
+    };
 
-    const end = (
-        <div className="flex align-items-center gap-2">
-            <p className="text-white content-center pr-[0.5rem]">Amy Elsner</p>
-            <Avatar
-                image="https://primefaces.org/cdn/primereact/images/avatar/amyelsner.png"
-                shape="circle"
-                className="mr-10 !w-[25%] !h-[25%]"
-            />
-        </div>
-    );
+    const [count, setCount] = useState(0);
+
+    useEffect(() => {
+        const getCount = () => {
+            try {
+                const raw = localStorage.getItem('cart') || '[]';
+                const arr = JSON.parse(raw);
+                const total = Array.isArray(arr) ? arr.reduce((s: number, i: any) => s + (i.quantidade || 0), 0) : 0;
+                setCount(total);
+            } catch {
+                setCount(0);
+            }
+        };
+        getCount();
+        window.addEventListener('storage', getCount);
+        return () => window.removeEventListener('storage', getCount);
+    }, []);
 
     return (
-        <header className="card h-[12vh] bg-slate-700 content-center">
-            <Menubar 
-                model={items} 
-                start={start} 
-                end={end} 
-            />
+        <header className="bg-blue-700 text-white">
+            <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <Link to="/" className="flex items-center gap-3">
+                        <img src="/assets/logo.svg" alt="logo" className="h-10" />
+                    </Link>
+
+                                        <nav className="hidden md:flex gap-6 items-center">
+                                                <Link to="/" className="hover:underline">Início</Link>
+                                                <Link to="/loja" className="hover:underline">Loja</Link>
+                                                <Link to="/lista/produtos" className="hover:underline">Administrar</Link>
+                                                <Link to="/contato" className="hover:underline">Contato</Link>
+                                                <Link to="/clientes/novo" className="hover:underline">Cadastrar Cliente</Link>
+                                        </nav>
+                </div>
+
+                <div className="flex-1 mx-4">
+                    <div className="relative">
+                        <input placeholder="Busque medicamentos, marcas ou categorias" className="w-full rounded-full px-4 py-2 text-sm focus:outline-none" />
+                        <button className="absolute right-1 top-1/2 -translate-y-1/2 bg-amber-400 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">Buscar</button>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-4">
+                    <Link to="/carrinho" className="hidden sm:inline-flex items-center gap-2 bg-amber-400 text-blue-800 px-3 py-2 rounded-full font-semibold">
+                        <span>Carrinho</span>
+                        {count > 0 && <span className="bg-blue-800 text-white text-xs px-2 py-0.5 rounded-full">{count}</span>}
+                    </Link>
+                    {!AuthRequests.isAuthenticated() ? (
+                        <div className="flex items-center gap-3">
+                            <Link to="/login" className="text-sm">Entrar</Link>
+                            <Link to="/register" className="bg-white text-blue-700 px-3 py-1 rounded">Cadastrar</Link>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-3">
+                            <span className="text-sm">Olá, usuário</span>
+                            <button onClick={handleLogout} className="text-sm underline">Sair</button>
+                        </div>
+                    )}
+                </div>
+            </div>
         </header>
     );
 }

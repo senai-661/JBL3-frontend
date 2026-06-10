@@ -32,6 +32,28 @@ class ClienteRequests {
         }
     }
 
+    async createCliente(cliente: ClienteDTO): Promise<ClienteDTO> {
+        try {
+            const response = await fetch(`${this.serverUrl}${this.endpointClientes}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(cliente)
+            });
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text || 'Falha ao criar cliente');
+            }
+
+            return await response.json();
+        } catch (error) {
+            console.error('Erro ao criar cliente:', error);
+            throw error;
+        }
+    }
+
     static async get(id: number): Promise<ClienteDTO> {
         try {
             const response = await fetch(`http://localhost:3333/api/clientes/${id}`, {
